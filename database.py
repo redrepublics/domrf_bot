@@ -2,24 +2,17 @@ import sqlite3
 
 from datetime import datetime
 
-
-
-DB="vacancies.db"
-
+DB = "vacancies.db"
 
 
 def connect():
-
     return sqlite3.connect(DB)
 
 
-
 def init_db():
+    conn = connect()
 
-    conn=connect()
-
-    cur=conn.cursor()
-
+    cur = conn.cursor()
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS vacancies(
@@ -35,8 +28,6 @@ def init_db():
     )
     """)
 
-
-
     cur.execute("""
     CREATE TABLE IF NOT EXISTS status(
 
@@ -47,20 +38,15 @@ def init_db():
     )
     """)
 
-
     conn.commit()
 
     conn.close()
 
 
-
-
 def vacancy_exists(vacancy_id):
+    conn = connect()
 
-    conn=connect()
-
-    cur=conn.cursor()
-
+    cur = conn.cursor()
 
     cur.execute(
         """
@@ -71,24 +57,17 @@ def vacancy_exists(vacancy_id):
         (vacancy_id,)
     )
 
-
-    result=cur.fetchone()
-
+    result = cur.fetchone()
 
     conn.close()
-
 
     return result is not None
 
 
-
-
 def save_vacancy(vacancy):
+    conn = connect()
 
-    conn=connect()
-
-    cur=conn.cursor()
-
+    cur = conn.cursor()
 
     cur.execute(
         """
@@ -106,43 +85,66 @@ def save_vacancy(vacancy):
         )
     )
 
-
     conn.commit()
 
     conn.close()
 
 
-
-
 def count_vacancies():
+    conn = connect()
 
-    conn=connect()
-
-    cur=conn.cursor()
-
+    cur = conn.cursor()
 
     cur.execute(
         "SELECT COUNT(*) FROM vacancies"
     )
 
-
-    result=cur.fetchone()[0]
-
+    result = cur.fetchone()[0]
 
     conn.close()
-
 
     return result
 
 
+def get_last_vacancies(limit=5):
+    conn = connect()
+
+    cur = conn.cursor()
+
+    cur.execute(
+        """
+        SELECT title, url, created
+        FROM vacancies
+        ORDER BY rowid DESC
+        LIMIT ?
+        """,
+        (limit,)
+    )
+
+    rows = cur.fetchall()
+
+    conn.close()
+
+    result = []
+
+    for row in rows:
+        result.append({
+
+            "title": row[0],
+
+            "url": row[1],
+
+            "created": row[2]
+
+        })
+
+    return result
 
 
-def set_status(key,value):
+def set_status(key, value):
+    conn = connect()
 
-    conn=connect()
-
-    cur=conn.cursor()
-
+    cur = conn.cursor()
 
     cur.execute(
         """
@@ -156,20 +158,15 @@ def set_status(key,value):
         )
     )
 
-
     conn.commit()
 
     conn.close()
 
 
-
-
 def get_status(key):
+    conn = connect()
 
-    conn=connect()
-
-    cur=conn.cursor()
-
+    cur = conn.cursor()
 
     cur.execute(
         """
@@ -181,16 +178,11 @@ def get_status(key):
         (key,)
     )
 
-
-    result=cur.fetchone()
-
+    result = cur.fetchone()
 
     conn.close()
 
-
     if result:
-
         return result[0]
-
 
     return "нет данных"

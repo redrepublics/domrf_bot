@@ -1,13 +1,16 @@
 from telegram.ext import (
+
     Application,
+
     CommandHandler,
+
     MessageHandler,
+
     filters
+
 )
 
-
 from config import TOKEN
-
 
 from database import (
 
@@ -15,10 +18,11 @@ from database import (
 
     count_vacancies,
 
-    get_status
+    get_status,
+
+    get_last_vacancies
 
 )
-
 
 from scheduler import (
 
@@ -28,80 +32,67 @@ from scheduler import (
 
 )
 
+from bot import (
 
-from bot import send_welcome
+    send_welcome,
 
+    send_vacancies
 
+)
 
 
 async def start(update, context):
-
-
-    await send_welcome(
-        update
-    )
-
-
-
+    await send_welcome(update)
 
 
 async def status(update, context):
-
-
     await update.message.reply_text(
 
-f"""
+        f"""
 📊 Статус бота
 
 
-🟢 Состояние:
-работает
+🟢 Работает
 
 
-🕒 Последний обход:
+Последний обход:
 
 {get_status('last_check')}
 
 
-⏭ Следующий обход:
+Следующий обход:
 
 {get_status('next_check')}
 
 
-📌 Последний результат:
+Последний результат:
 
 {get_status('last_result')}
 
 
-💾 Всего сохранено вакансий:
+Всего вакансий:
 
 {count_vacancies()}
 
 """
+
     )
-
-
-
 
 
 async def scan(update, context):
-
-
     await update.message.reply_text(
 
-        "🔎 Запускаю принудительный обход..."
+        "🔎 Запускаю проверку..."
 
     )
 
-
     result = await check_vacancies()
-
-
 
     await update.message.reply_text(
 
         f"""
-✅ Обход завершен
+
+✅ Проверка завершена
 
 
 🆕 Новых вакансий:
@@ -109,76 +100,59 @@ async def scan(update, context):
 {result}
 
 """
+
     )
 
 
+async def vacancies(update, context):
+    data = get_last_vacancies(
+        5
+    )
 
+    await send_vacancies(
 
+        update,
+
+        data
+
+    )
 
 
 async def help_command(update, context):
-
-
     await update.message.reply_text(
 
-"""
-ℹ️ Возможности бота
-
-
-🔎 Проверка вакансий
-
-Ищет:
-• QA
-• QA Engineer
-• Тестировщик
-• Инженер тестирования
-
-
-⏰ Автоматический режим
-
-Проверка каждые 12 часов
-
-
-💾 Память
-
-Уже найденные вакансии повторно не отправляются
-
-
-Команды:
-
-
-/scan
-
-🔎 Запустить проверку сейчас
-
-
-/status
-
-📊 Показать состояние
-
-
-/help
-
-ℹ️ Помощь
-
-"""
+        """
+        ℹ️ Команды:
+        
+        
+        /scan
+        
+        🔎 Проверить сайт сейчас
+        
+        
+        /status
+        
+        📊 Статус
+        
+        
+        /vacancies
+        
+        📋 Найденные вакансии
+        
+        
+        /help
+        
+        ℹ️ Помощь
+        
+        """
 
     )
 
 
-
-
-
-
 async def button_handler(update, context):
-
-
     text = update.message.text
 
-
-
     if text == "🔎 Проверить сейчас":
-
 
         await scan(
             update,
@@ -187,8 +161,19 @@ async def button_handler(update, context):
 
 
 
-    elif text == "📊 Статус бота":
+    elif text == "📋 Найденные вакансии":
 
+        await vacancies(
+
+            update,
+
+            context
+
+        )
+
+
+
+    elif text == "📊 Статус бота":
 
         await status(
             update,
@@ -199,79 +184,83 @@ async def button_handler(update, context):
 
     elif text == "ℹ️ Помощь":
 
-
         await help_command(
+
             update,
+
             context
+
         )
-
-
-
-
-
-
 
 
 def main():
-
-
     init_db()
-
 
     start_scheduler()
 
-
-
-    app = Application.builder()\
-        .token(TOKEN)\
+    app = Application.builder() \
+        .token(TOKEN) \
         .build()
 
-
-
-
     app.add_handler(
 
         CommandHandler(
+
             "start",
+
             start
+
         )
 
     )
 
-
-
     app.add_handler(
 
         CommandHandler(
+
             "status",
+
             status
+
         )
 
     )
 
-
-
     app.add_handler(
 
         CommandHandler(
+
             "scan",
+
             scan
+
         )
 
     )
-
-
 
     app.add_handler(
 
         CommandHandler(
-            "help",
-            help_command
+
+            "vacancies",
+
+            vacancies
+
         )
 
     )
 
+    app.add_handler(
 
+        CommandHandler(
+
+            "help",
+
+            help_command
+
+        )
+
+    )
 
     app.add_handler(
 
@@ -285,20 +274,12 @@ def main():
 
     )
 
-
-
     print(
         "BOT STARTED"
     )
 
-
-
     app.run_polling()
 
 
-
-
-
 if __name__ == "__main__":
-
     main()
