@@ -8,13 +8,22 @@ from telegram import (
 
 from config import TOKEN, CHAT_ID
 
+from telegram.request import HTTPXRequest
 
-bot = Bot(TOKEN)
+request = HTTPXRequest(
+    connect_timeout=30,
+    read_timeout=30,
+    write_timeout=30,
+    pool_timeout=30
+)
 
+bot = Bot(
+    TOKEN,
+    request=request
+)
 
 
 def main_keyboard():
-
     keyboard = [
 
         [
@@ -37,7 +46,6 @@ def main_keyboard():
 
     ]
 
-
     return ReplyKeyboardMarkup(
 
         keyboard,
@@ -47,21 +55,36 @@ def main_keyboard():
     )
 
 
+import asyncio
+
 
 async def send_log(text):
+    try:
 
-    await bot.send_message(
+        await bot.send_message(
 
-        chat_id=CHAT_ID,
+            chat_id=CHAT_ID,
 
-        text=text
+            text=text,
 
-    )
+            read_timeout=30,
+            write_timeout=30,
+            connect_timeout=30
 
+        )
+
+
+    except Exception as e:
+
+        print(
+            f"Ошибка отправки лога Telegram: {e}"
+        )
+
+        # не ломаем парсер
+        await asyncio.sleep(1)
 
 
 async def send_welcome(update):
-
     await update.message.reply_text(
 
         """
@@ -92,11 +115,7 @@ async def send_welcome(update):
     )
 
 
-
-
 async def send_vacancy(vacancy):
-
-
     keyboard = [
 
         [
@@ -112,7 +131,6 @@ async def send_vacancy(vacancy):
         ]
 
     ]
-
 
     await bot.send_message(
 
